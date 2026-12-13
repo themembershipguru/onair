@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   *{box-sizing:border-box} html,body{margin:0;height:100%;background:#070b16;color:#e6ecff;font:17px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-  .wrap{display:grid;grid-template-columns:1.3fr 1fr;height:100%}
+  .wrap{overflow:hidden;display:grid;grid-template-columns:1.3fr 1fr;height:100%}
   iframe{border:0;width:100%;height:100%;background:#0b1020}
-  .log{display:flex;flex-direction:column;border-left:1px solid #1d2747;min-width:0}
+  .log{display:flex;flex-direction:column;border-left:1px solid #1d2747;min-width:0;min-height:0;height:100vh}
   .bar{padding:10px 14px;border-bottom:1px solid #1d2747;font-weight:700;letter-spacing:.06em;color:#8fa3d9;display:flex;gap:10px;align-items:center}
   .dot{width:9px;height:9px;border-radius:50%;background:#2ee59d;box-shadow:0 0 10px #2ee59d}
-  #out{flex:1;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word}
+  #out{flex:1;min-height:0;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word}
   .l{opacity:0;transform:translateY(4px);animation:in .25s forwards;margin:0 0 5px}
   @keyframes in{to{opacity:1;transform:none}}
   .seg{color:#cfe0ff} .call{color:#ffcf5a;font-weight:700} .err{color:#ff7a7a} .ok{color:#2ee59d} .cmd{color:#8fa3d9}
