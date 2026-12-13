@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OnAir</title>
+<style>
+  :root { --bg:#08080c; --panel:#11111a; --line:rgba(255,255,255,.09); --text:#f4f2ec; --muted:#a3a1ab; --subtle:#6f6d78; --accent:#ff5a4f; --tint:#ff5a4f; }
+  body[data-vibe="sports"] { --tint:#35d07f; }
+  body[data-vibe="deep-dive"] { --tint:#5aa8ff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--text); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; -webkit-font-smoothing:antialiased; transition:background .8s; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(900px 520px at 50% -10%, color-mix(in oklab, var(--tint) 26%, transparent), transparent 70%); transition:background .8s; }
+  .wrap { position:relative; max-width:980px; margin:0 auto; padding:22px 20px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:26px; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; letter-spacing:-.02em; color:var(--text); text-decoration:none; }
+  .logo i { width:12px; height:12px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 5px color-mix(in oklab, var(--accent) 25%, transparent); }
+  .pill { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600; color:var(--muted); background:rgba(255,255,255,.03); }
+  .onair { color:#fff; background:var(--accent); border-color:transparent; letter-spacing:.08em; }
+  .onair b { width:8px; height:8px; border-radius:50%; background:#fff; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  h1 { font-size:44px; line-height:1.05; letter-spacing:-.03em; margin:0 0 10px; }
+  p.sub { color:var(--muted); margin:0 0 26px; font-size:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:22px; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:0 0 6px; }
+  input,textarea { width:100%; background:#0b0b11; border:1px solid var(--line); border-radius:12px; color:var(--text); font:inherit; padding:12px 14px; outline:none; }
+  input:focus,textarea:focus { border-color:color-mix(in oklab, var(--tint) 70%, white 0%); }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:grid; gap:14px; grid-template-columns:1fr 1fr; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text); border-radius:999px; padding:10px 16px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; min-height:44px; }
+  .chip[aria-pressed="true"] { border-color:var(--tint); background:color-mix(in oklab, var(--tint) 18%, transparent); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:50px; padding:0 24px; border:0; border-radius:999px; background:var(--accent); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  .err { color:#ff8f87; font-size:14px; min-height:20px; margin-top:8px; }
+  /* show */
+  .stage { display:grid; gap:18px; grid-template-columns:1.5fr 1fr; }
+  .hosts { display:flex; gap:26px; align-items:center; justify-content:center; padding:10px 0 18px; }
+  .host { text-align:center; opacity:.45; transition:opacity .2s, transform .2s; }
+  .host.speaking { opacity:1; transform:scale(1.06); }
+  .host .face { width:92px; height:92px; border-radius:50%; display:grid; place-items:center; font-size:34px; font-weight:800; background:#1b1b27; border:2px solid var(--line); margin:0 auto 8px; transition:box-shadow .2s, border-color .2s; }
+  .host.speaking .face { border-color:var(--tint); box-shadow:0 0 0 8px color-mix(in oklab, var(--tint) 22%, transparent), 0 0 50px color-mix(in oklab, var(--tint) 45%, transparent); }
+  .host span { font-size:14px; font-weight:700; color:var(--muted); }
+  .caption { min-height:132px; font-size:30px; line-height:1.25; font-weight:700; letter-spacing:-.02em; text-align:center; padding:8px 6px; }
+  .caption small { display:block; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--tint); margin-bottom:8px; font-weight:700; }
+  .bar { height:4px; background:rgba(255,255,255,.08); border-radius:9px; overflow:hidden; margin:14px 0 4px; }
+  .bar i { display:block; height:100%; width:0; background:var(--tint); transition:width .5s linear, background .8s; }
+  .meta { display:flex; justify-content:space-between; color:var(--subtle); font-size:13px; }
+  .log { max-height:230px; overflow:auto; margin-top:16px; border-top:1px solid var(--line); padding-top:12px; font-size:14px; color:var(--muted); }
+  .log p { margin:0 0 8px; }
+  .log b { color:var(--text); }
+  h3 { margin:0 0 12px; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .side { display:grid; gap:18px; align-content:start; }
+  .calls { display:grid; gap:8px; margin-top:12px; }
+  .call { border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; }
+  .call em { font-style:normal; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--subtle); float:right; }
+  .call.on-air { border-color:var(--tint); background:color-mix(in oklab, var(--tint) 12%, transparent); }
+  .call.on-air em { color:var(--tint); }
+  .share { display:flex; gap:8px; }
+  .share input { font-size:13px; }
+  .tune { position:fixed; inset:0; z-index:5; display:grid; place-items:center; background:rgba(8,8,12,.86); backdrop-filter:blur(6px); text-align:center; padding:20px; }
+  .tune h2 { font-size:34px; letter-spacing:-.02em; margin:0 0 8px; }
+  .tune p { color:var(--muted); margin:0 0 22px; }
+  [hidden] { display:none !important; }
+  @media (max-width:820px) { .stage,.row { grid-template-columns:1fr; } h1 { font-size:34px; } .caption { font-size:24px; min-height:150px; } }
+</style>
+</head>
+<body data-vibe="late-night">
+<div class="wrap">
+  <header>
+    <a class="logo" href="/"><i></i>OnAir</a>
+    <div id="status" class="pill" hidden></div>
+  </header>
+
+  <!-- Create a show -->
+  <main id="create">
+    <h1>Feed it anything.<br />Get a live show.</h1>
+    <p class="sub">Two hosts start talking about it right now. Share the link, and anyone listening can call in.</p>
+    <form class="card" id="form">
+      <div class="row">
+        <div>
+          <label for="topic">Topic</label>
+          <input id="topic" placeholder="e.g. Why octopuses have three hearts" maxlength="300" />
+        </div>
+        <div>
+          <label for="url">Or a link to read from</label>
+          <input id="url" placeholder="https://…" />
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <label for="text">Or paste notes, an article, a report</label>
+        <textarea id="text" placeholder="Paste anything. The hosts stick to what's in here."></textarea>
+      </div>
+      <div style="margin-top:14px">
+        <label>Vibe</label>
+        <div class="chips" id="vibes">
+          <button type="button" class="chip" data-vibe="late-night" aria-pressed="true">Late-night talk</button>
+          <button type="button" class="chip" data-vibe="sports" aria-pressed="false">Sports play-by-play</button>
+          <button type="button" class="chip" data-vibe="deep-dive" aria-pressed="false">Science deep-dive</button>
+        </div>
+      </div>
+      <div style="margin-top:20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+        <button class="btn" id="go">Go live</button>
+        <span style="color:var(--subtle); font-size:14px">Starts in a few seconds.</span>
+      </div>
+      <div class="err" id="err"></div>
+    </form>
+  </main>
+
+  <!-- A live show -->
+  <main id="show" hidden>
+    <div class="stage">
+      <section class="card">
+        <div class="hosts" id="hosts"></div>
+        <div class="caption" id="caption"><small>Getting ready</small>The hosts are warming up…</div>
+        <div class="bar"><i id="progress"></i></div>
+        <div class="meta"><span id="chapter"></span><span id="clock">0:00</span></div>
+        <div class="log" id="log"></div>
+      </section>
+      <aside class="side">
+        <section class="card">
+          <h3>Call in</h3>
+          <form id="callform">
+            <input id="who" placeholder="Your name" maxlength="24" />
+            <textarea id="msg" placeholder="Ask the hosts anything. They'll read it on air." maxlength="240" style="margin-top:8px; min-height:74px"></textarea>
+            <button class="btn" style="margin-top:10px; width:100%">Call in</button>
+            <div class="err" id="callerr"></div>
+          </form>
+          <div class="calls" id="calls"></div>
+        </section>
+        <section class="card" id="hostpanel" hidden>
+          <h3>Restyle the show</h3>
+          <div class="chips" id="restyle">
+            <button type="button" class="chip" data-vibe="late-night">Late-night</button>
+            <button type="button" class="chip" data-vibe="sports">Sports</button>
+            <button type="button" class="chip" data-vibe="deep-dive">Deep-dive</button>
+          </div>
+        </section>
+        <section class="card">
+          <h3>Share</h3>
+          <div class="share"><input id="link" readonly /><button class="btn ghost" id="copy" type="button">Copy</button></div>
+          <p style="color:var(--subtle); font-size:13px; margin:10px 0 0"><span id="count">1</span> listening now</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="tune" id="tune" hidden>
+  <div>
+    <h2 id="tunetitle">You're invited to a live show</h2>
+    <p>Tap to hear the hosts. You can call in any time.</p>
+    <button class="btn" id="tunein">Tune in</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const api = async (path, body) => {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined)
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(json.error || 'Something went wrong')
+  return json
+}
+
+// ---- create ----
+let vibe = 'late-night'
+$('vibes').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return
+  vibe = b.dataset.vibe
+  document.body.dataset.vibe = vibe
+  for (const c of $('vibes').children) c.setAttribute('aria-pressed', c === b)
+})
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('err').textContent = ''
+  $('go').disabled = true; $('go').textContent = 'Planning the show…'
+  try {
+    const show = await api('/api/shows', { topic: $('topic').value, url: $('url').value, text: $('text').value, vibe, minutes: 6 })
+    sessionStorage.setItem('host:' + show.id, show.hostKey)
+    location.href = '/s/' + show.id
+  } catch (err) {
+    $('err').textContent = err.message
+    $('go').disabled = false; $('go').textContent = 'Go live'
+  }
+})
+
+// ---- listen ----
+const showId = location.pathname.startsWith('/s/') ? location.pathname.split('/')[2] : null
+const hostKey = showId ? sessionStorage.getItem('host:' + showId) : null
+let ctx, offset = 0, state, started = false
+const scheduled = new Set()
+const segments = []
+const serverNow = () => Date.now() + offset
+
+async function schedule(seg) {
+  if (!ctx || scheduled.has(seg.index)) return
+  scheduled.add(seg.index)
+  try {
+    const data = await (await fetch(seg.audio)).arrayBuffer()
+    const buffer = await ctx.decodeAudioData(data)
+    const wait = (seg.startsAt - serverNow()) / 1000
+    const src = ctx.createBufferSource()
+    src.buffer = buffer
+    src.connect(ctx.destination)
+    if (wait >= 0) src.start(ctx.currentTime + wait)
+    else if (-wait < buffer.duration) src.start(ctx.currentTime, -wait)
+  } catch (err) { scheduled.delete(seg.index) }
+}
+
+function addSegment(seg) {
+  if (segments.some((s) => s.index === seg.index)) return
+  // Split the clip's time across its lines by length, to know who is talking now.
+  const total = seg.lines.reduce((n, l) => n + l.text.length + 12, 0)
+  let at = seg.startsAt
+  seg.lines.forEach((l) => { l.from = at; at += ((l.text.length + 12) / total) * seg.seconds * 1000; l.to = at })
+  segments.push(seg)
+  schedule(seg)
+}
+
+function renderCalls(calls) {
+  $('calls').innerHTML = ''
+  for (const c of [...calls].reverse()) {
+    const el = document.createElement('div')
+    const live = c.status === 'on-air' && c.onAirAt <= serverNow()
+    el.className = 'call' + (live ? ' on-air' : '')
+    const label = c.status === 'skipped' ? 'skipped' : live ? 'on air · ' + ((c.onAirAt - c.askedAt) / 1000).toFixed(0) + ' s' : c.status === 'on-air' ? 'up next' : 'waiting'
+    const em = document.createElement('em'); em.textContent = label
+    const b = document.createElement('b'); b.textContent = c.name + ': '
+    el.append(em, b, document.createTextNode(c.message))
+    $('calls').append(el)
+  }
+}
+
+let lastLine = null
+function tick() {
+  if (!state) return
+  const now = serverNow()
+  let current = null, seg = null
+  for (const s of segments) for (const l of s.lines) if (now >= l.from && now < l.to) { current = l; seg = s }
+  for (const h of $('hosts').children) h.classList.toggle('speaking', current && h.dataset.name === current.speaker)
+  if (current && current !== lastLine) {
+    lastLine = current
+    $('caption').innerHTML = ''
+    const small = document.createElement('small'); small.textContent = current.speaker
+    $('caption').append(small, document.createTextNode(current.text))
+    const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = current.speaker + ': '
+    p.append(b, document.createTextNode(current.text)); $('log').prepend(p)
+    $('chapter').textContent = seg.chapter || ''
+    document.body.dataset.vibe = seg.vibeKey
+  }
+  if (state.startedAt) {
+    const sec = Math.max(0, Math.floor((now - state.startedAt) / 1000))
+    $('clock').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
+    $('progress').style.width = Math.min(100, (sec / 360) * 100) + '%'
+  }
+  if (state.calls) renderCalls(state.calls)
+}
+
+function onEvent(ev) {
+  if (ev.type === 'hello') {
+    offset = ev.state.now - Date.now()
+    state = ev.state
+    document.title = state.title + ' · OnAir'
+    $('tunetitle').textContent = state.title
+    $('hosts').innerHTML = ''
+    for (const h of state.hosts) {
+      const el = document.createElement('div'); el.className = 'host'; el.dataset.name = h.name
+      const f = document.createElement('div'); f.className = 'face'; f.textContent = h.name[0]
+      const s = document.createElement('span'); s.textContent = h.name
+      el.append(f, s); $('hosts').append(el)
+    }
+    document.body.dataset.vibe = state.vibeKey
+    state.segments.forEach(addSegment)
+    $('count').textContent = state.listeners + 1
+    $('status').hidden = false
+    $('status').className = state.live ? 'pill onair' : 'pill'
+    $('status').innerHTML = state.live ? '<b></b>ON AIR' : 'Starting…'
+  }
+  if (ev.type === 'live') { $('status').className = 'pill onair'; $('status').innerHTML = '<b></b>ON AIR' }
+  if (ev.type === 'segment') { if (!state.startedAt) state.startedAt = ev.segment.startsAt; addSegment(ev.segment) }
+  if (ev.type === 'calls') state.calls = ev.calls
+  if (ev.type === 'listeners') $('count').textContent = ev.count
+  if (ev.type === 'style') for (const c of $('restyle').children) c.setAttribute('aria-pressed', c.dataset.vibe === ev.vibeKey)
+  if (ev.type === 'ended') { $('status').className = 'pill'; $('status').textContent = 'Show ended' }
+  if (ev.type === 'error') console.warn('show error:', ev.message)
+}
+
+async function tuneIn() {
+  $('tune').hidden = true
+  ctx = new (window.AudioContext || window.webkitAudioContext)()
+  await ctx.resume()
+  segments.forEach(schedule)
+  if (hostKey && !started) { started = true; api(`/api/shows/${showId}/start`, { hostKey }).catch(() => {}) }
+}
+
+if (showId) {
+  $('create').hidden = true; $('show').hidden = false
+  $('link').value = location.origin + '/s/' + showId
+  $('hostpanel').hidden = !hostKey
+  $('tune').hidden = false
+  if (hostKey) { $('tune').querySelector('p').textContent = 'Your show is planned. Tap to go on air.'; $('tunein').textContent = 'Go on air' }
+  $('tunein').addEventListener('click', tuneIn)
+  const feed = new EventSource(`/api/shows/${showId}/live`)
+  feed.onmessage = (m) => onEvent(JSON.parse(m.data))
+  setInterval(tick, 120)
+  $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText($('link').value).catch(() => {}); $('copy').textContent = 'Copied' })
+  $('callform').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('callerr').textContent = ''
+    try {
+      const r = await api(`/api/shows/${showId}/call`, { name: $('who').value, message: $('msg').value })
+      $('msg').value = ''
+      if (r.status === 'skipped') $('callerr').textContent = "That one won't be read on air."
+    } catch (err) { $('callerr').textContent = err.message }
+  })
+  $('restyle').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return
+    api(`/api/shows/${showId}/style`, { hostKey, vibe: b.dataset.vibe }).catch((err) => console.warn(err.message))
+  })
+}
+</script>
+</body>
+</html>
