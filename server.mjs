@@ -7,6 +7,17 @@ import { randomBytes } from 'node:crypto'
 import { networkInterfaces } from 'node:os'
 
 const ROOT = new URL('.', import.meta.url)
+// Engine log: every console line is also kept and streamed to /engine, so the camera sees the real server.
+const logLines = []
+const logClients = new Set()
+const rawLog = console.log.bind(console)
+console.log = (...a) => {
+  const line = a.join(' ')
+  rawLog(line)
+  logLines.push(line)
+  if (logLines.length > 200) logLines.shift()
+  for (const c of logClients) c.write(`data: ${JSON.stringify(line)}\n\n`)
+}
 // Keys: GEMINI_API_KEY (and GEMINI_API_KEY_2, _3 ... to rotate on rate limits) from the
 // environment or from a .env file next to this one. KEYS_FILE points at another file.
 const KEYFILE = process.env.KEYS_FILE ? new URL(`file://${process.env.KEYS_FILE}`) : new URL('.env', ROOT)
@@ -308,6 +319,9 @@ Return {"lines": [{"speaker": "${a.name}" or "${b.name}", "text": string}]}`,
       c.status = 'on-air'
       c.onAirAt = startsAt
     }
+    const clock = new Date().toTimeString().slice(0, 8)
+    console.log(`${clock}  segment ${String(index + 1).padStart(2)}  written ${(wroteMs / 1000).toFixed(1)}s  voiced ${((madeMs - wroteMs) / 1000).toFixed(1)}s  ${seconds.toFixed(1)}s of talk  dead air ${gapMs} ms`)
+    for (const c of pending) console.log(`${clock}  CALLER ${c.name} goes on air ${((startsAt - c.askedAt) / 1000).toFixed(1)}s after hitting send`)
     send(show, 'segment', { segment })
     if (pending.length) send(show, 'calls', { calls: publicState(show).calls })
     if (finale) {
@@ -315,6 +329,7 @@ Return {"lines": [{"speaker": "${a.name}" or "${b.name}", "text": string}]}`,
       setTimeout(() => send(show, 'ended', {}), Math.max(0, show.scheduledEnd - Date.now()))
     }
   } catch (err) {
+    console.log(`${new Date().toTimeString().slice(0, 8)}  ERROR ${String(err.message || err).slice(0, 120)} (retrying)`)
     send(show, 'error', { message: String(err.message || err).slice(0, 200) })
     await new Promise((r) => setTimeout(r, 1500))
   } finally {
@@ -371,9 +386,27 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': clip.length, 'cache-control': 'public, max-age=3600' })
       return res.end(clip)
     }
+    if (req.method === 'GET' && url.pathname === '/engine') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      return res.end(readFileSync(new URL('public/engine.html', ROOT)))
+    }
+    if (req.method === 'GET' && url.pathname === '/api/log') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
+      for (const l of logLines.slice(-40)) res.write(`data: ${JSON.stringify(l)}\n\n`)
+      logClients.add(res)
+      req.on('close', () => logClients.delete(res))
+      return
+    }
+    if (req.method === 'POST' && url.pathname === '/api/log' && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress)) {
+      const { line } = await body(req)
+      console.log(String(line || '').slice(0, 300))
+      return reply(res, 200, { ok: true })
+    }
     if (req.method === 'GET' && url.pathname === '/api/usage') return reply(res, 200, usage)
     if (req.method === 'POST' && url.pathname === '/api/shows') {
+      const t0 = Date.now()
       const show = await createShow(await body(req))
+      console.log(`${new Date().toTimeString().slice(0, 8)}  new show "${show.title}" planned in ${((Date.now() - t0) / 1000).toFixed(1)}s, ${show.chapters.length} chapters`)
       return reply(res, 200, { id: show.id, hostKey: show.hostKey, title: show.title, chapters: show.chapters })
     }
     const show = shows.get(parts[2])
@@ -385,6 +418,7 @@ const server = http.createServer(async (req, res) => {
         res.write(`data: ${JSON.stringify({ type: 'hello', at: Date.now(), state: publicState(show) })}\n\n`)
         show.listeners.add(res)
         send(show, 'listeners', { count: show.listeners.size })
+        console.log(`${new Date().toTimeString().slice(0, 8)}  listener joined, ${show.listeners.size} listening`)
         req.on('close', () => {
           show.listeners.delete(res)
           send(show, 'listeners', { count: show.listeners.size })
@@ -409,6 +443,7 @@ const server = http.createServer(async (req, res) => {
         if (show.ended) return reply(res, 400, { error: 'The show has ended.' })
         const call = { id: randomBytes(3).toString('hex'), name, message, askedAt: Date.now(), status: RUDE.test(message + ' ' + name) ? 'skipped' : 'waiting' }
         show.calls.push(call)
+        console.log(`${new Date().toTimeString().slice(0, 8)}  call-in from ${name}: "${message.slice(0, 60)}"`)
         send(show, 'calls', { calls: publicState(show).calls })
         return reply(res, 200, { id: call.id, status: call.status })
       }

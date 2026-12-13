@@ -27,6 +27,8 @@ node server.mjs
 
 Open http://localhost:4100. Phones on the same Wi-Fi can use the second address it prints.
 
+Open http://localhost:4100/engine to watch the show next to the live server log: every segment's write and voice time, dead air, and how long each caller waited.
+
 Settings (environment variables): `PORT` (default 4100), `LEAD_MS` (how far ahead the show is written, default 13000), `TEXT_MODELS` and `TTS_MODELS` (comma-separated, tried in order), `KEYS_FILE` (read keys from another file).
 
 ## Cost

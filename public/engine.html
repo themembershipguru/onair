@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OnAir engine room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#070b16;color:#e6ecff;font:17px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{display:grid;grid-template-columns:1.3fr 1fr;height:100%}
+  iframe{border:0;width:100%;height:100%;background:#0b1020}
+  .log{display:flex;flex-direction:column;border-left:1px solid #1d2747;min-width:0}
+  .bar{padding:10px 14px;border-bottom:1px solid #1d2747;font-weight:700;letter-spacing:.06em;color:#8fa3d9;display:flex;gap:10px;align-items:center}
+  .dot{width:9px;height:9px;border-radius:50%;background:#2ee59d;box-shadow:0 0 10px #2ee59d}
+  #out{flex:1;overflow:auto;padding:10px 14px;white-space:pre-wrap;word-break:break-word}
+  .l{opacity:0;transform:translateY(4px);animation:in .25s forwards;margin:0 0 5px}
+  @keyframes in{to{opacity:1;transform:none}}
+  .seg{color:#cfe0ff} .call{color:#ffcf5a;font-weight:700} .err{color:#ff7a7a} .ok{color:#2ee59d} .cmd{color:#8fa3d9}
+</style></head><body>
+<div class="wrap">
+  <iframe id="app" src="/"></iframe>
+  <div class="log"><div class="bar"><span class="dot"></span>SERVER LOG · LIVE</div><div id="out"></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  if (q.get('show')) document.getElementById('app').src = '/s/' + q.get('show')
+  if (q.get('nolog')) document.querySelector('.log').style.display = 'none'
+  const out = document.getElementById('out')
+  const cls = (l) => /CALLER|call-in/.test(l) ? 'call' : /ERROR| 40\d /.test(l) ? 'err' : / 200 |OnAir is up|dead air 0 ms/.test(l) ? 'ok' : /^>/.test(l) ? 'cmd' : 'seg'
+  new EventSource('/api/log').onmessage = (e) => {
+    const line = JSON.parse(e.data).replace(/ +\(phones on this Wi-Fi[^)]*\)/, ""), d = document.createElement('div')
+    d.className = 'l ' + cls(line); d.textContent = line; out.appendChild(d)
+    while (out.children.length > 60) out.firstChild.remove()
+    out.scrollTop = out.scrollHeight
+  }
+</script>
+</body></html>
